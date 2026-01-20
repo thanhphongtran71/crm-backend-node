@@ -11,9 +11,21 @@ import * as customerRepository from "./customer.repository.js";
 /**
  * Get customers (pagination)
  */
-export const getCustomers = async ({ page, size }) => {
+export const getCustomers = async ({
+    page,
+    size,
+    status,
+    sortBy,
+    sortDir
+}) => {
     const { customers, total } =
-        await customerRepository.findCustomers({ page, size });
+        await customerRepository.findCustomersWithFilter({
+            page,
+            size,
+            status,
+            sortBy,
+            sortDir
+        });
 
     return {
         data: customers,
@@ -23,6 +35,7 @@ export const getCustomers = async ({ page, size }) => {
         totalPages: Math.ceil(total / size)
     };
 };
+
 
 /**
  * Get customer by id

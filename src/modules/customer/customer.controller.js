@@ -19,6 +19,9 @@ export const getCustomers = async (req, res, next) => {
         // ===== Parse & validate query =====
         const page = Number.parseInt(req.query.page ?? "0", 10);
         const size = Number.parseInt(req.query.size ?? "10", 10);
+        const status = req.query.status;
+        const sortBy = req.query.sortBy;
+        const sortDir = req.query.sortDir;
 
         if (page < 0 || size <= 0) {
             return res.status(400).json({
@@ -26,10 +29,19 @@ export const getCustomers = async (req, res, next) => {
             });
         }
 
+        if (status && !["active", "inactive"].includes(status)) {
+            return res.status(400).json({
+                message: "status must be active or inactive"
+            });
+        }
+
         // ===== Call service =====
         const result = await customerService.getCustomers({
             page,
-            size
+            size,
+            status,
+            sortBy,
+            sortDir
         });
 
         // ===== Response =====
@@ -206,7 +218,13 @@ export const activateCustomer = async (req, res, next) => {
  */
 export const searchCustomers = async (req, res, next) => {
     try {
-        const keyword = (req.query.keyword || "").trim();
+        let keyword = "";
+
+        // ===== Defensive parse keyword =====
+        if (typeof req.query.keyword === "string") {
+            keyword = req.query.keyword.trim();
+        }
+
         const page = Number.parseInt(req.query.page ?? "0", 10);
         const size = Number.parseInt(req.query.size ?? "10", 10);
 
@@ -221,8 +239,10 @@ export const searchCustomers = async (req, res, next) => {
             page,
             size
         });
+
         res.status(200).json(result);
     } catch (error) {
         next(error);
     }
 };
+
