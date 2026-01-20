@@ -120,11 +120,25 @@ export const activateCustomer = async (id) => {
 /**
  * Search customers by keyword (name / email / phone)
  */
-export const searchCustomers = async ({ keyword, page, size }) => {
+/**
+ * Search customers by keyword (name / email / phone)
+ */
+export const searchCustomers = async ({
+    keyword,
+    status,
+    page,
+    size,
+}) => {
     const offset = page * size;
+    const limit = size;
 
-    const [customers, total] =
-        await customerRepository.searchCustomers(keyword, offset, size);
+    const { customers, total } =
+        await customerRepository.searchCustomers({
+            keyword,
+            status,
+            offset,
+            limit,
+        });
 
     return {
         data: customers,

@@ -208,7 +208,7 @@ export const searchCustomers = async ({
     keyword,
     status,
     offset,
-    limit
+    limit,
 }) => {
     const pool = await poolPromise;
 
@@ -228,8 +228,8 @@ export const searchCustomers = async ({
 
     const dataResult = await pool.request()
         .input("keyword", `%${keyword}%`)
-        .input("offset", offset)
-        .input("limit", limit)
+        .input("offset", Number(offset))
+        .input("limit", Number(limit))
         .query(`
             SELECT *
             FROM customers
@@ -249,6 +249,7 @@ export const searchCustomers = async ({
 
     return {
         customers: dataResult.recordset,
-        total: countResult.recordset[0].total
+        total: countResult.recordset[0].total,
     };
 };
+
