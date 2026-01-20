@@ -5,6 +5,55 @@
 
 import { poolPromise } from "../../config/db.js";
 
+export const findCustomersWithFilter = async ({
+    page,
+    size,
+    status,
+    sortBy,
+    sortDir
+}) => {
+    const pool = await poolPromise;
+    const offset = page * size;
+
+    // ===== Dynamic WHERE =====
+    let whereClause = "WHERE deleted_at IS NULL";
+    if (status === "active") whereClause += " AND active = 1";
+    if (status === "inactive") whereClause += " AND active = 0";
+
+    // ===== Safe ORDER BY =====
+    const allowedSortBy = {
+        created_at: "created_at",
+        name: "name"
+    };
+    const orderBy = allowedSortBy[sortBy] || "id";
+    const direction = sortDir === "asc" ? "ASC" : "DESC";
+
+    const dataResult = await pool.request()
+        .input("offset", offset)
+        .input("size", size)
+        .query(`
+            SELECT id, name, email, phone, active, created_at
+            FROM customers
+            ${whereClause}
+            ORDER BY ${orderBy} ${direction}
+            OFFSET @offset ROWS
+            FETCH NEXT @size ROWS ONLY
+        `);
+
+    const countResult = await pool.request()
+        .query(`
+            SELECT COUNT(*) AS total
+            FROM customers
+            ${whereClause}
+        `);
+
+    return {
+        customers: dataResult.recordset,
+        total: countResult.recordset[0].total
+    };
+};
+
+
 /**
  * Find customers with pagination
  */
@@ -155,23 +204,32 @@ export const updateActiveStatus = async (id, active) => {
 /**
  * Search customers
  */
-export const searchCustomers = async (keyword, offset, limit) => {
+export const searchCustomers = async ({
+    keyword,
+    status,
+    offset,
+    limit,
+}) => {
     const pool = await poolPromise;
 
-    const whereClause = `
-        active = 1
-        AND (
-            name LIKE @keyword
-            OR email LIKE @keyword
-            OR phone LIKE @keyword
-        )
+    let whereClause = `
+        (name LIKE @keyword
+        OR email LIKE @keyword
+        OR phone LIKE @keyword)
     `;
 
-    // ===== DATA QUERY =====
+    if (status === "ACTIVE") {
+        whereClause += " AND active = 1";
+    }
+
+    if (status === "INACTIVE") {
+        whereClause += " AND active = 0";
+    }
+
     const dataResult = await pool.request()
         .input("keyword", `%${keyword}%`)
-        .input("offset", offset)
-        .input("limit", limit)
+        .input("offset", Number(offset))
+        .input("limit", Number(limit))
         .query(`
             SELECT *
             FROM customers
@@ -181,7 +239,6 @@ export const searchCustomers = async (keyword, offset, limit) => {
             FETCH NEXT @limit ROWS ONLY
         `);
 
-    // ===== COUNT QUERY =====
     const countResult = await pool.request()
         .input("keyword", `%${keyword}%`)
         .query(`
@@ -190,8 +247,9 @@ export const searchCustomers = async (keyword, offset, limit) => {
             WHERE ${whereClause}
         `);
 
-    return [
-        dataResult.recordset,
-        countResult.recordset[0].total
-    ];
+    return {
+        customers: dataResult.recordset,
+        total: countResult.recordset[0].total,
+    };
 };
+
