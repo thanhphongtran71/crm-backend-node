@@ -218,11 +218,11 @@ export const searchCustomers = async ({
         OR phone LIKE @keyword)
     `;
 
-    if (status === "ACTIVE") {
+    if (status === "active") {
         whereClause += " AND active = 1";
     }
 
-    if (status === "INACTIVE") {
+    if (status === "inactive") {
         whereClause += " AND active = 0";
     }
 

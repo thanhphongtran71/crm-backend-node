@@ -228,6 +228,14 @@ export const searchCustomers = async (req, res, next) => {
         const page = Number.parseInt(req.query.page ?? "0", 10);
         const size = Number.parseInt(req.query.size ?? "10", 10);
 
+        const status = req.query.status;
+
+        if (status && !["active", "inactive"].includes(status)) {
+            return res.status(400).json({
+                message: "status must be active or inactive"
+            });
+        }
+
         if (!keyword) {
             return res.status(400).json({
                 message: "keyword is required"
@@ -237,7 +245,8 @@ export const searchCustomers = async (req, res, next) => {
         const result = await customerService.searchCustomers({
             keyword,
             page,
-            size
+            size,
+            status
         });
 
         res.status(200).json(result);
